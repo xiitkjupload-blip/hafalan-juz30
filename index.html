@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Petualangan Hafalan Juz 30 v2.1 — Multiplayer</title>
+  <title>Petualangan Hafalan Juz 30 v2.2 — Multiplayer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -117,9 +117,19 @@
     .pawns { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
     .pawn {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 22px; height: 22px; border-radius: 50%; font-size: .78rem;
+      width: 24px; height: 24px; border-radius: 50%; font-size: .82rem;
       background: #fff; border: 2px solid var(--emerald);
-      box-shadow: 0 2px 5px rgba(0,0,0,.15);
+      box-shadow: 0 2px 6px rgba(0,0,0,.18);
+    }
+    .pawn.stepping {
+      border-color: var(--gold);
+      background: var(--gold-light);
+      animation: hop .22s ease-out;
+    }
+    @keyframes hop {
+      0% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.22); }
+      100% { transform: translateY(0) scale(1); }
     }
 
     /* Center hub inside board */
@@ -130,10 +140,7 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       text-align: center; padding: 16px; gap: 10px;
     }
-    .dice-row {
-      display: flex; gap: 16px; margin: 4px 0;
-      perspective: 420px;
-    }
+    .dice-row { display: flex; gap: 16px; margin: 4px 0; perspective: 420px; }
     .die {
       width: 68px; height: 68px; border-radius: 16px;
       background: #fff; border: 2.5px solid var(--emerald);
@@ -147,7 +154,7 @@
       border-color: var(--gold);
       background: var(--gold-light);
       color: var(--gold);
-      animation: spinDice 0.48s cubic-bezier(.35,.15,.25,1) infinite;
+      animation: spinDice 0.45s cubic-bezier(.35,.15,.25,1) infinite;
     }
     @keyframes spinDice {
       0%   { transform: translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1); }
@@ -176,6 +183,14 @@
       padding: 12px; border-radius: 12px; background: #f8fafc;
       border: 1px dashed #cbd5e1; font-size: .85rem; color: var(--muted);
     }
+    .challenge-box {
+      border-radius: 14px; padding: 12px; border: 1.5px solid #cbd5e1;
+      background: #f8fafc; font-size: .88rem; line-height: 1.45;
+    }
+    .challenge-box.active { border-color: var(--emerald); background: #f0fdf9; }
+    .challenge-box.pass { border-color: #16a34a; background: #f0fdf4; }
+    .challenge-box.help { border-color: var(--gold); background: #fffbeb; }
+    .challenge-box.fail { border-color: var(--danger); background: #fef2f2; }
 
     /* Modal Challenge Card */
     .modal-backdrop {
@@ -204,17 +219,41 @@
     .modal p { font-size: 1.02rem; line-height: 1.5; margin: 0 0 16px; color: #334155; }
     .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 
-    /* Podium */
+    /* Judgment Toast Banner */
+    .feedback-banner {
+      position: fixed; left: 50%; top: 22px; transform: translateX(-50%) translateY(-120px);
+      z-index: 70; min-width: 280px; max-width: 92vw;
+      padding: 14px 22px; border-radius: 18px; color: #fff; text-align: center;
+      font-family: 'Fredoka', system-ui, sans-serif; font-size: 1.15rem;
+      box-shadow: 0 16px 36px rgba(15,23,42,.26);
+      transition: transform .32s cubic-bezier(.22,1,.36,1), opacity .3s;
+      opacity: 0; pointer-events: none;
+    }
+    .feedback-banner.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .feedback-banner.pass { background: linear-gradient(135deg, #059669, #10b981); }
+    .feedback-banner.help { background: linear-gradient(135deg, #b45309, #f59e0b); }
+    .feedback-banner.fail {
+      background: linear-gradient(135deg, #b91c1c, #ef4444);
+      animation: wobble .42s ease-in-out;
+    }
+    @keyframes wobble {
+      0%,100% { transform: translateX(-50%) translateX(0); }
+      25% { transform: translateX(-50%) translateX(-10px); }
+      75% { transform: translateX(-50%) translateX(10px); }
+    }
+
+    /* Confetti */
     .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
   </style>
 </head>
 <body>
   <canvas id="confettiCanvas" class="confetti"></canvas>
+  <div class="feedback-banner" id="feedbackBanner">🎉 Hore! Berhasil!</div>
 
   <div class="container">
     <div class="topbar">
       <div>
-        <h1>🌙 Petualangan Hafalan Juz 30 v2.1</h1>
+        <h1>🌙 Petualangan Hafalan Juz 30 v2.2</h1>
         <small id="connStatus">Siap terhubung ke Firebase Realtime Database</small>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -290,6 +329,13 @@
           <div id="playersList"></div>
           <div style="font-size:.82rem;color:var(--muted);margin-top:6px">
             Target menang: <strong id="targetOut">18</strong> ⭐
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>📜 Tantangan & Hasil</h3>
+          <div class="challenge-box" id="challengeBox">
+            Menunggu lemparan dadu pertama...
           </div>
         </div>
 
@@ -456,8 +502,9 @@
       return tiles;
     }
 
+    // Audio Web API
     let muted = false;
-    function beep(freq = 520, dur = 0.12, type = "sine") {
+    function tone(freq, dur, type = "sine", delay = 0, vol = 0.09) {
       if (muted) return;
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -466,11 +513,27 @@
         osc.type = type;
         osc.frequency.value = freq;
         osc.connect(gain); gain.connect(ctx.destination);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        osc.start();
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
-        osc.stop(ctx.currentTime + dur);
+        const start = ctx.currentTime + delay;
+        gain.gain.setValueAtTime(vol, start);
+        osc.start(start);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.stop(start + dur);
       } catch (_) {}
+    }
+    function playCheer() {
+      tone(523.25, 0.14, "triangle", 0, 0.11);
+      tone(659.25, 0.14, "triangle", 0.11, 0.11);
+      tone(783.99, 0.18, "triangle", 0.22, 0.12);
+      tone(1046.5, 0.36, "sine", 0.35, 0.13);
+    }
+    function playHelp() {
+      tone(440, 0.14, "sine", 0, 0.09);
+      tone(554.37, 0.22, "sine", 0.13, 0.09);
+    }
+    function playFail() {
+      tone(330, 0.18, "sawtooth", 0, 0.08);
+      tone(277.18, 0.22, "sawtooth", 0.16, 0.08);
+      tone(220, 0.34, "triangle", 0.32, 0.09);
     }
 
     const $ = (id) => document.getElementById(id);
@@ -481,26 +544,38 @@
     let myRole = "host";
     let state = null;
     let unsubRoom = null;
+
     let lastRollNonce = null;
-    let isAnimatingDice = false;
+    let lastJudgmentNonce = null;
+    let isAnimating = false;
     let diceInterval = null;
     let diceTimeout = null;
+    let stepTimer = null;
+    let bannerTimer = null;
 
     function roomRef() { return ref(db, "rooms/" + roomCode); }
 
     function syncLobbyAvatar() {
-      const isHost = $("roleSelect").value === "host";
-      $("avatarWrap").style.display = isHost ? "none" : "block";
+      $("avatarWrap").style.display = $("roleSelect").value === "host" ? "none" : "block";
     }
     $("roleSelect").onchange = syncLobbyAvatar;
     syncLobbyAvatar();
 
     function getOrderedPlayers(rawPlayers) {
-      const list = Object.values(rawPlayers || {});
-      return list.filter(p => p && p.role !== "host");
+      return Object.values(rawPlayers || {}).filter(p => p && p.role !== "host");
     }
 
-    function renderBoard(overrideDice = null, forceRolling = false) {
+    function showFeedback(type, text) {
+      const el = $("feedbackBanner");
+      el.className = `feedback-banner ${type} show`;
+      el.textContent = text;
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => {
+        el.classList.remove("show");
+      }, 2400);
+    }
+
+    function renderBoard(overrideDice = null, forceRolling = false, visualPositions = null, hoppingPlayerId = null) {
       if (!state || !state.tiles) return;
       const players = getOrderedPlayers(state.players);
       const activeIndex = players.length ? ((state.turnIndex || 0) % players.length) : 0;
@@ -515,8 +590,13 @@
           t.type === "KESEMPATAN" ? "band-kesempatan" :
           t.type === "DANA" ? "band-dana" :
           t.type === "MURAJAAH" ? "band-murajaah" : "band-surah";
-        const here = players.filter(p => (p.pos || 0) === i);
-        const isActive = activePlayer && (activePlayer.pos || 0) === i;
+
+        const here = players.filter(p => {
+          const pos = visualPositions && visualPositions[p.id] !== undefined ? visualPositions[p.id] : (p.pos || 0);
+          return pos === i;
+        });
+        const isActive = activePlayer && ((visualPositions && visualPositions[activePlayer.id] !== undefined ? visualPositions[activePlayer.id] : (activePlayer.pos || 0)) === i);
+
         return `
           <div class="tile ${isActive ? "active-tile" : ""}" style="grid-row:${r};grid-column:${c}">
             <div>
@@ -525,14 +605,14 @@
               <div class="tile-sub">${t.sub}</div>
             </div>
             <div class="pawns">
-              ${here.map(p => `<span class="pawn" title="${p.name}">${p.avatar || "⭐"}</span>`).join("")}
+              ${here.map(p => `<span class="pawn ${p.id === hoppingPlayerId ? "stepping" : ""}" title="${p.name}">${p.avatar || "⭐"}</span>`).join("")}
             </div>
           </div>
         `;
       }).join("");
 
       const hasPlayers = players.length > 0;
-      const rollDisabled = isAnimatingDice || !hasPlayers || !(state.phase === "ROLLING" && (myRole === "host" || isMyTurn));
+      const rollDisabled = isAnimating || !hasPlayers || !(state.phase === "ROLLING" && (myRole === "host" || isMyTurn));
       const d1Face = DICE_FACES[(dice[0] || 1) - 1] || "⚀";
       const d2Face = DICE_FACES[(dice[1] || 1) - 1] || "⚀";
 
@@ -546,10 +626,10 @@
             <div class="die ${forceRolling ? "rolling" : ""}" id="die2">${d2Face}</div>
           </div>
           <button class="btn btn-primary" id="rollBtn" ${rollDisabled ? "disabled" : ""}>
-            🎲 ${forceRolling ? "Mengocok..." : "Lempar Dadu"}
+            🎲 ${forceRolling ? "Mengocok..." : isAnimating ? "Melangkah..." : "Lempar Dadu"}
           </button>
           <div style="font-size:.75rem;color:var(--muted)">
-            ${forceRolling ? "Dadu sedang berputar..." : !hasPlayers ? "Bagikan Link Room ke HP pemain" : state.phase === "ROLLING" ? "Tekan dadu untuk melangkah!" : "Kartu tantangan sedang aktif"}
+            ${forceRolling ? "Dadu sedang berputar..." : isAnimating ? "Pion sedang berjalan..." : !hasPlayers ? "Bagikan Link Room ke HP pemain" : state.phase === "ROLLING" ? "Tekan dadu untuk melangkah!" : "Kartu tantangan sedang aktif"}
           </div>
         </div>
       `;
@@ -578,10 +658,36 @@
       $("targetOut").textContent = state.targetStars || 18;
     }
 
+    function renderChallengeBox() {
+      const box = $("challengeBox");
+      if (state.activeCard && state.phase === "JUDGING") {
+        box.className = "challenge-box active";
+        box.innerHTML = `
+          <div style="font-size:.72rem;font-weight:700;color:var(--emerald)">${state.activeCard.tag || "TANTANGAN"}</div>
+          <div style="font-weight:700;margin:2px 0">${state.activeCard.title}</div>
+          <div>${state.activeCard.desc}</div>
+        `;
+        return;
+      }
+      if (state.lastJudgment) {
+        const j = state.lastJudgment;
+        const cls = j.outcome === "pass" ? "pass" : j.outcome === "help" ? "help" : "fail";
+        box.className = `challenge-box ${cls}`;
+        box.innerHTML = `
+          <div style="font-size:.72rem;font-weight:700">HASIL TERAKHIR</div>
+          <div style="font-weight:700;margin:2px 0">${j.playerName} — ${j.label}</div>
+          <div>${j.cardTitle} (${j.delta >= 0 ? `+${j.delta}` : j.delta} ⭐)</div>
+        `;
+        return;
+      }
+      box.className = "challenge-box";
+      box.textContent = "Menunggu lemparan dadu berikutnya...";
+    }
+
     function renderModal() {
       const card = state.activeCard;
       const modal = $("cardModal");
-      if (!card || state.phase !== "JUDGING" || isAnimatingDice) {
+      if (!card || state.phase !== "JUDGING" || isAnimating) {
         modal.classList.remove("open");
         return;
       }
@@ -601,9 +707,9 @@
           <button class="btn btn-soft" id="helpBtn">🟡 Bantuan (+1 ⭐)</button>
           <button class="btn btn-danger" id="retryBtn">🔁 Coba Lagi</button>
         `;
-        $("passBtn").onclick = () => judge(bonus);
-        $("helpBtn").onclick = () => judge(1);
-        $("retryBtn").onclick = () => judge(0);
+        $("passBtn").onclick = () => judge(bonus, "pass", "Hore! Berhasil");
+        $("helpBtn").onclick = () => judge(1, "help", "Perlu Bantuan");
+        $("retryBtn").onclick = () => judge(0, "fail", "Coba Lagi");
       } else {
         actions.innerHTML = "";
         waiting.style.display = "block";
@@ -611,11 +717,44 @@
       modal.classList.add("open");
     }
 
-    function animateDiceRoll(finalDice, onComplete) {
+    function launchConfetti() {
+      const canvas = $("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      const pieces = Array.from({ length: 110 }, () => ({
+        x: Math.random() * canvas.width, y: -20 - Math.random() * 240,
+        r: 4 + Math.random() * 6, c: ["#0f766e","#d97706","#2563eb","#10b981","#f43f5e"][Math.floor(Math.random()*5)],
+        v: 2.2 + Math.random() * 4.2
+      }));
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.y += p.v; p.x += Math.sin(p.y / 25);
+          ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        });
+        if (++frames < 210) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      draw();
+    }
+
+    function animateDiceThenWalk(rollMeta, onComplete) {
       clearInterval(diceInterval);
       clearTimeout(diceTimeout);
-      isAnimatingDice = true;
-      renderBoard([1, 1], true);
+      clearTimeout(stepTimer);
+      isAnimating = true;
+
+      const finalDice = rollMeta.dice || [1, 1];
+      const playerId = rollMeta.playerId;
+      const fromPos = Number(rollMeta.fromPos || 0);
+      const steps = Number(rollMeta.steps || (finalDice[0] + finalDice[1]));
+
+      const visualPositions = {};
+      getOrderedPlayers(state.players).forEach(p => { visualPositions[p.id] = p.pos || 0; });
+      if (playerId) visualPositions[playerId] = fromPos;
+
+      renderBoard([1, 1], true, visualPositions, null);
 
       let ticks = 0;
       diceInterval = setInterval(() => {
@@ -626,38 +765,30 @@
         const d2El = $("die2");
         if (d1El) d1El.textContent = DICE_FACES[r1 - 1];
         if (d2El) d2El.textContent = DICE_FACES[r2 - 1];
-        if (ticks % 2 === 0) beep(320 + Math.random() * 220, 0.04, "triangle");
+        if (ticks % 2 === 0) tone(320 + Math.random() * 200, 0.04, "triangle", 0, 0.06);
       }, 75);
 
       diceTimeout = setTimeout(() => {
         clearInterval(diceInterval);
-        isAnimatingDice = false;
-        renderBoard(finalDice, false);
-        beep(620, 0.1, "sine");
-        if (onComplete) onComplete();
-      }, 900);
-    }
+        renderBoard(finalDice, false, visualPositions, null);
+        tone(620, 0.09, "sine", 0, 0.08);
 
-    function launchConfetti() {
-      const canvas = $("confettiCanvas");
-      const ctx = canvas.getContext("2d");
-      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
-      const pieces = Array.from({ length: 90 }, () => ({
-        x: Math.random() * canvas.width, y: -20 - Math.random() * 200,
-        r: 4 + Math.random() * 6, c: ["#0f766e","#d97706","#2563eb","#10b981","#f43f5e"][Math.floor(Math.random()*5)],
-        v: 2 + Math.random() * 4
-      }));
-      let frames = 0;
-      function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        pieces.forEach(p => {
-          p.y += p.v; p.x += Math.sin(p.y / 25);
-          ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-        });
-        if (++frames < 220) requestAnimationFrame(draw);
-        else ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-      draw();
+        let currentStep = 0;
+        function walkNext() {
+          if (!playerId || currentStep >= steps) {
+            isAnimating = false;
+            if (onComplete) onComplete();
+            return;
+          }
+          currentStep++;
+          const nextTile = (fromPos + currentStep) % 20;
+          visualPositions[playerId] = nextTile;
+          renderBoard(finalDice, false, visualPositions, playerId);
+          tone(460 + currentStep * 35, 0.07, "triangle", 0, 0.07);
+          stepTimer = setTimeout(walkNext, 190);
+        }
+        stepTimer = setTimeout(walkNext, 220);
+      }, 780);
     }
 
     function render() {
@@ -668,8 +799,9 @@
       $("roleBadge").textContent = `${roomCode} • ${myRole === "host" ? "JURI/HOST" : "PEMAIN"}`;
       $("resetBtn").style.display = myRole === "host" ? "inline-flex" : "none";
 
-      renderBoard(state.dice || [1, 1], isAnimatingDice);
+      renderBoard(state.dice || [1, 1], false);
       renderPlayers();
+      renderChallengeBox();
       renderModal();
 
       const winModal = $("winModal");
@@ -677,7 +809,7 @@
         $("winTitle").textContent = `🎉 ${state.winner.avatar || "⭐"} ${state.winner.name} Juara!`;
         $("winDesc").textContent = `Mencapai ${state.winner.stars} bintang! Barakallahu fiik!`;
         if (!winModal.classList.contains("open")) {
-          beep(784, 0.25); setTimeout(() => beep(988, 0.35), 180);
+          playCheer();
           launchConfetti();
         }
         winModal.classList.add("open");
@@ -688,7 +820,7 @@
     }
 
     async function executeHostRoll() {
-      if (!state || state.phase !== "ROLLING" || !state.tiles || isAnimatingDice) return;
+      if (!state || state.phase !== "ROLLING" || !state.tiles || isAnimating) return;
       const players = getOrderedPlayers(state.players);
       if (!players.length) return;
       const idx = (state.turnIndex || 0) % players.length;
@@ -697,8 +829,9 @@
 
       const d1 = Math.ceil(Math.random() * 6);
       const d2 = Math.ceil(Math.random() * 6);
+      const steps = d1 + d2;
       const oldPos = active.pos || 0;
-      const rawPos = oldPos + d1 + d2;
+      const rawPos = oldPos + steps;
       const nextPos = rawPos % 20;
       const passedStart = rawPos >= 20 ? 1 : 0;
 
@@ -720,16 +853,10 @@
       }
 
       const nonce = Date.now();
-      lastRollNonce = nonce;
-      state = { ...state, dice: [d1, d2], rollNonce: nonce, phase: "JUDGING", activeCard: card };
-
-      animateDiceRoll([d1, d2], () => {
-        render();
-      });
-
       const updates = {
         dice: [d1, d2],
         rollNonce: nonce,
+        lastRoll: { playerId: active.id, fromPos: oldPos, steps, dice: [d1, d2], nonce },
         phase: "JUDGING",
         activeCard: card,
         rollRequest: null,
@@ -742,31 +869,36 @@
     }
 
     async function handleRollClick() {
-      if (!state || state.phase !== "ROLLING" || isAnimatingDice) return;
+      if (!state || state.phase !== "ROLLING" || isAnimating) return;
       if (myRole === "host") {
         await executeHostRoll();
       } else {
-        animateDiceRoll([1, 1], null);
         await update(roomRef(), { rollRequest: { playerId: clientId, ts: Date.now() } });
       }
     }
 
-    async function judge(deltaStars) {
+    async function judge(deltaStars, outcome, label) {
       if (myRole !== "host" || !state) return;
       const players = getOrderedPlayers(state.players);
       if (!players.length) return;
       const idx = (state.turnIndex || 0) % players.length;
       const active = players[idx];
       const newStars = (active.stars || 0) + deltaStars;
-
-      if (deltaStars > 0) beep(660, 0.16);
-      else beep(260, 0.16, "sawtooth");
+      const cardTitle = state.activeCard ? state.activeCard.title : "Tantangan";
 
       const updates = {
         phase: "ROLLING",
         activeCard: null,
         turnIndex: (idx + 1) % players.length,
-        [`players/${active.id}/stars`]: newStars
+        [`players/${active.id}/stars`]: newStars,
+        lastJudgment: {
+          nonce: Date.now(),
+          outcome,
+          label,
+          playerName: active.name,
+          cardTitle,
+          delta: deltaStars
+        }
       };
       if (newStars >= (state.targetStars || 18)) {
         updates.status = "FINISHED";
@@ -784,6 +916,8 @@
         turnIndex: 0,
         dice: [1, 1],
         rollNonce: 0,
+        lastRoll: null,
+        lastJudgment: null,
         phase: "ROLLING",
         activeCard: null,
         rollRequest: null,
@@ -821,7 +955,6 @@
             players: {}
           });
         } else {
-          // Pastikan ID Host tidak ikut tersimpan sebagai pemain
           await remove(ref(db, `rooms/${roomCode}/players/${clientId}`));
           if (!snap.val().tiles) {
             await update(roomRef(), {
@@ -838,26 +971,53 @@
 
       if (unsubRoom) unsubRoom();
       lastRollNonce = null;
+      lastJudgmentNonce = null;
 
       unsubRoom = onValue(roomRef(), async (snapshot) => {
         const nextState = snapshot.val();
         if (!nextState) return;
 
         const hasPrevState = Boolean(state);
-        const nonceChanged =
+        const newRoll =
           Boolean(nextState.rollNonce) &&
           nextState.rollNonce !== lastRollNonce &&
+          hasPrevState &&
+          nextState.lastRoll;
+
+        const newJudgment =
+          nextState.lastJudgment &&
+          nextState.lastJudgment.nonce &&
+          nextState.lastJudgment.nonce !== lastJudgmentNonce &&
           hasPrevState;
 
         lastRollNonce = nextState.rollNonce || lastRollNonce;
+        if (nextState.lastJudgment?.nonce) {
+          lastJudgmentNonce = nextState.lastJudgment.nonce;
+        }
         state = nextState;
 
-        if (nonceChanged && !isAnimatingDice) {
+        if (newJudgment) {
+          const j = state.lastJudgment;
+          if (j.outcome === "pass") {
+            playCheer();
+            launchConfetti();
+            showFeedback("pass", `🎉 Hore! ${j.playerName} +${j.delta} ⭐`);
+          } else if (j.outcome === "help") {
+            playHelp();
+            showFeedback("help", `🟡 Semangat! ${j.playerName} +${j.delta} ⭐`);
+          } else {
+            playFail();
+            showFeedback("fail", `🔁 Coba lagi ya, ${j.playerName}!`);
+          }
+        }
+
+        if (newRoll && !isAnimating) {
           renderPlayers();
-          animateDiceRoll(state.dice || [1, 1], () => {
+          renderChallengeBox();
+          animateDiceThenWalk(state.lastRoll, () => {
             render();
           });
-        } else if (!isAnimatingDice) {
+        } else if (!isAnimating) {
           render();
         }
 
