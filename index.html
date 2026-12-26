@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Petualangan Hafalan Juz 30 v2.0 — Multiplayer</title>
+  <title>Petualangan Hafalan Juz 30 v2.1 — Multiplayer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -43,7 +43,7 @@
       margin-bottom: 18px;
     }
     .topbar h1 { margin: 0; font-size: 1.45rem; letter-spacing: .2px; }
-    .topbar small { opacity: .9; }
+    .topbar small { opacity: .92; }
     .badge {
       background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.32);
       padding: 6px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700;
@@ -130,26 +130,31 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       text-align: center; padding: 16px; gap: 10px;
     }
-    .dice-row { display: flex; gap: 14px; margin: 4px 0; }
+    .dice-row {
+      display: flex; gap: 16px; margin: 4px 0;
+      perspective: 420px;
+    }
     .die {
-      width: 62px; height: 62px; border-radius: 16px;
+      width: 68px; height: 68px; border-radius: 16px;
       background: #fff; border: 2.5px solid var(--emerald);
       display: flex; align-items: center; justify-content: center;
-      font-size: 2.05rem; font-weight: 700; color: var(--emerald-dark);
+      font-size: 2.5rem; line-height: 1; color: var(--emerald-dark);
       box-shadow: 0 6px 0 rgba(15,118,110,.18);
-      transition: transform .15s ease;
+      transform-style: preserve-3d;
+      will-change: transform;
     }
     .die.rolling {
       border-color: var(--gold);
       background: var(--gold-light);
       color: var(--gold);
-      animation: shake .28s ease-in-out infinite;
+      animation: spinDice 0.48s cubic-bezier(.35,.15,.25,1) infinite;
     }
-    @keyframes shake {
-      0%,100% { transform: translateY(0) rotate(0deg) scale(1); }
-      25% { transform: translateY(-6px) rotate(-14deg) scale(1.08); }
-      50% { transform: translateY(2px) rotate(8deg) scale(1.04); }
-      75% { transform: translateY(-5px) rotate(14deg) scale(1.08); }
+    @keyframes spinDice {
+      0%   { transform: translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1); }
+      25%  { transform: translateY(-10px) rotateX(140deg) rotateY(90deg) rotateZ(-25deg) scale(1.12); }
+      50%  { transform: translateY(2px) rotateX(250deg) rotateY(180deg) rotateZ(15deg) scale(1.04); }
+      75%  { transform: translateY(-9px) rotateX(320deg) rotateY(290deg) rotateZ(28deg) scale(1.12); }
+      100% { transform: translateY(0) rotateX(360deg) rotateY(360deg) rotateZ(0deg) scale(1); }
     }
 
     /* Sidebar */
@@ -167,6 +172,10 @@
     }
     .player-item.turn { border-color: var(--gold); background: var(--gold-light); }
     .stars { font-weight: 700; color: var(--gold); font-size: 1rem; }
+    .empty-players {
+      padding: 12px; border-radius: 12px; background: #f8fafc;
+      border: 1px dashed #cbd5e1; font-size: .85rem; color: var(--muted);
+    }
 
     /* Modal Challenge Card */
     .modal-backdrop {
@@ -205,7 +214,7 @@
   <div class="container">
     <div class="topbar">
       <div>
-        <h1>🌙 Petualangan Hafalan Juz 30 v2.0</h1>
+        <h1>🌙 Petualangan Hafalan Juz 30 v2.1</h1>
         <small id="connStatus">Siap terhubung ke Firebase Realtime Database</small>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -229,8 +238,8 @@
         <div>
           <label>Peran</label>
           <select id="roleSelect">
-            <option value="host">Host Penilai (Papan & Juri)</option>
-            <option value="player">Pemain (Kontroler HP)</option>
+            <option value="host">Host Penilai (Juri - Tidak Ikut Main)</option>
+            <option value="player">Pemain (Ikut Main & Skor)</option>
           </select>
         </div>
         <div>
@@ -249,8 +258,8 @@
             <option value="25">25 Bintang (Seru)</option>
           </select>
         </div>
-        <div>
-          <label>Pion Karakter</label>
+        <div id="avatarWrap">
+          <label>Pion Karakter (Pemain)</label>
           <select id="avatarSelect">
             <option value="⭐">⭐ Bintang</option>
             <option value="🌙">🌙 Bulan</option>
@@ -265,7 +274,7 @@
         <button class="btn btn-soft" id="copyLinkBtn">🔗 Salin Link Invite</button>
       </div>
       <p style="font-size:.82rem;color:var(--muted);margin-top:14px;margin-bottom:0">
-        Tips: Bagikan <strong>Link Invite</strong> atau <strong>Kode Room</strong> yang sama ke HP pemain. Hanya layar <strong>Host Penilai</strong> yang dapat menekan tombol penilaian hafalan.
+        <strong>Host Penilai</strong> tidak masuk ke daftar skor atau papan pion. Bagikan <strong>Link Invite</strong> ke HP anak-anak agar mereka bergabung sebagai <strong>Pemain</strong>.
       </p>
     </div>
 
@@ -277,7 +286,7 @@
 
       <div class="sidebar">
         <div class="panel">
-          <h3>👥 Pemain & Skor</h3>
+          <h3>👥 Peserta Main & Skor</h3>
           <div id="playersList"></div>
           <div style="font-size:.82rem;color:var(--muted);margin-top:6px">
             Target menang: <strong id="targetOut">18</strong> ⭐
@@ -325,7 +334,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-analytics.js";
     import {
-      getDatabase, ref, set, update, onValue, get
+      getDatabase, ref, set, update, onValue, get, remove
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
     const firebaseConfig = {
@@ -479,10 +488,23 @@
 
     function roomRef() { return ref(db, "rooms/" + roomCode); }
 
+    function syncLobbyAvatar() {
+      const isHost = $("roleSelect").value === "host";
+      $("avatarWrap").style.display = isHost ? "none" : "block";
+    }
+    $("roleSelect").onchange = syncLobbyAvatar;
+    syncLobbyAvatar();
+
+    function getOrderedPlayers(rawPlayers) {
+      const list = Object.values(rawPlayers || {});
+      return list.filter(p => p && p.role !== "host");
+    }
+
     function renderBoard(overrideDice = null, forceRolling = false) {
       if (!state || !state.tiles) return;
-      const players = Object.values(state.players || {});
-      const activePlayer = players[state.turnIndex || 0];
+      const players = getOrderedPlayers(state.players);
+      const activeIndex = players.length ? ((state.turnIndex || 0) % players.length) : 0;
+      const activePlayer = players[activeIndex] || null;
       const dice = overrideDice || state.dice || [1, 1];
       const isMyTurn = activePlayer && activePlayer.id === clientId;
 
@@ -509,14 +531,15 @@
         `;
       }).join("");
 
-      const rollDisabled = isAnimatingDice || !(state.phase === "ROLLING" && (myRole === "host" || isMyTurn));
+      const hasPlayers = players.length > 0;
+      const rollDisabled = isAnimatingDice || !hasPlayers || !(state.phase === "ROLLING" && (myRole === "host" || isMyTurn));
       const d1Face = DICE_FACES[(dice[0] || 1) - 1] || "⚀";
       const d2Face = DICE_FACES[(dice[1] || 1) - 1] || "⚀";
 
       html += `
         <div class="board-center">
           <div style="font-size:.82rem;font-weight:700;color:var(--emerald)">
-            ${activePlayer ? `Giliran: ${activePlayer.avatar || "⭐"} ${activePlayer.name}` : "Menunggu pemain..."}
+            ${activePlayer ? `Giliran: ${activePlayer.avatar || "⭐"} ${activePlayer.name}` : "Menunggu pemain bergabung..."}
           </div>
           <div class="dice-row">
             <div class="die ${forceRolling ? "rolling" : ""}" id="die1">${d1Face}</div>
@@ -526,7 +549,7 @@
             🎲 ${forceRolling ? "Mengocok..." : "Lempar Dadu"}
           </button>
           <div style="font-size:.75rem;color:var(--muted)">
-            ${forceRolling ? "Dadu sedang berputar..." : state.phase === "ROLLING" ? "Tekan dadu untuk melangkah!" : "Kartu tantangan sedang aktif"}
+            ${forceRolling ? "Dadu sedang berputar..." : !hasPlayers ? "Bagikan Link Room ke HP pemain" : state.phase === "ROLLING" ? "Tekan dadu untuk melangkah!" : "Kartu tantangan sedang aktif"}
           </div>
         </div>
       `;
@@ -536,17 +559,22 @@
     }
 
     function renderPlayers() {
-      const players = Object.values(state.players || {});
-      const idx = state.turnIndex || 0;
-      $("playersList").innerHTML = players.map((p, i) => `
-        <div class="player-item ${i === idx ? "turn" : ""}">
-          <div>
-            <strong>${p.avatar || "⭐"} ${p.name}</strong> ${i === idx ? "🎯" : ""}
-            <div style="font-size:.75rem;color:var(--muted)">Petak ${(p.pos || 0) + 1}</div>
+      const players = getOrderedPlayers(state.players);
+      const activeIndex = players.length ? ((state.turnIndex || 0) % players.length) : 0;
+
+      if (!players.length) {
+        $("playersList").innerHTML = `<div class="empty-players">Belum ada pemain yang masuk. Klik <strong>Link Room</strong> lalu buka di HP anak-anak sebagai <strong>Pemain</strong>.</div>`;
+      } else {
+        $("playersList").innerHTML = players.map((p, i) => `
+          <div class="player-item ${i === activeIndex ? "turn" : ""}">
+            <div>
+              <strong>${p.avatar || "⭐"} ${p.name}</strong> ${i === activeIndex ? "🎯" : ""}
+              <div style="font-size:.75rem;color:var(--muted)">Petak ${(p.pos || 0) + 1}</div>
+            </div>
+            <div class="stars">${p.stars || 0} ⭐</div>
           </div>
-          <div class="stars">${p.stars || 0} ⭐</div>
-        </div>
-      `).join("");
+        `).join("");
+      }
       $("targetOut").textContent = state.targetStars || 18;
     }
 
@@ -599,7 +627,7 @@
         if (d1El) d1El.textContent = DICE_FACES[r1 - 1];
         if (d2El) d2El.textContent = DICE_FACES[r2 - 1];
         if (ticks % 2 === 0) beep(320 + Math.random() * 220, 0.04, "triangle");
-      }, 70);
+      }, 75);
 
       diceTimeout = setTimeout(() => {
         clearInterval(diceInterval);
@@ -607,7 +635,7 @@
         renderBoard(finalDice, false);
         beep(620, 0.1, "sine");
         if (onComplete) onComplete();
-      }, 650);
+      }, 900);
     }
 
     function launchConfetti() {
@@ -637,7 +665,7 @@
       $("lobbyPanel").style.display = "none";
       $("gameLayout").style.display = "grid";
       $("levelBadge").textContent = "LEVEL: " + (state.level || "PEMULA");
-      $("roleBadge").textContent = `${roomCode} • ${myRole.toUpperCase()}`;
+      $("roleBadge").textContent = `${roomCode} • ${myRole === "host" ? "JURI/HOST" : "PEMAIN"}`;
       $("resetBtn").style.display = myRole === "host" ? "inline-flex" : "none";
 
       renderBoard(state.dice || [1, 1], isAnimatingDice);
@@ -661,9 +689,9 @@
 
     async function executeHostRoll() {
       if (!state || state.phase !== "ROLLING" || !state.tiles || isAnimatingDice) return;
-      const players = Object.values(state.players || {});
+      const players = getOrderedPlayers(state.players);
       if (!players.length) return;
-      const idx = state.turnIndex || 0;
+      const idx = (state.turnIndex || 0) % players.length;
       const active = players[idx];
       if (!active) return;
 
@@ -691,9 +719,17 @@
         card = { type: "SURAH", tag: "SURAT • " + (state.level || "PEMULA"), title: tile.name, desc: q, stars: 2 };
       }
 
+      const nonce = Date.now();
+      lastRollNonce = nonce;
+      state = { ...state, dice: [d1, d2], rollNonce: nonce, phase: "JUDGING", activeCard: card };
+
+      animateDiceRoll([d1, d2], () => {
+        render();
+      });
+
       const updates = {
         dice: [d1, d2],
-        rollNonce: Date.now(),
+        rollNonce: nonce,
         phase: "JUDGING",
         activeCard: card,
         rollRequest: null,
@@ -710,15 +746,16 @@
       if (myRole === "host") {
         await executeHostRoll();
       } else {
+        animateDiceRoll([1, 1], null);
         await update(roomRef(), { rollRequest: { playerId: clientId, ts: Date.now() } });
       }
     }
 
     async function judge(deltaStars) {
       if (myRole !== "host" || !state) return;
-      const players = Object.values(state.players || {});
+      const players = getOrderedPlayers(state.players);
       if (!players.length) return;
-      const idx = state.turnIndex || 0;
+      const idx = (state.turnIndex || 0) % players.length;
       const active = players[idx];
       const newStars = (active.stars || 0) + deltaStars;
 
@@ -746,7 +783,7 @@
         winner: null,
         turnIndex: 0,
         dice: [1, 1],
-        rollNonce: Date.now(),
+        rollNonce: 0,
         phase: "ROLLING",
         activeCard: null,
         rollRequest: null,
@@ -768,32 +805,35 @@
       const targetStars = Number($("targetSelect").value || 18);
 
       const snap = await get(roomRef());
-      if (!snap.exists() && myRole === "host") {
-        await set(roomRef(), {
-          hostId: clientId,
-          level,
-          targetStars,
-          status: "PLAYING",
-          turnIndex: 0,
-          dice: [1, 1],
-          rollNonce: 0,
-          phase: "ROLLING",
-          activeCard: null,
-          tiles: buildBoardTiles(level),
-          players: {
-            [clientId]: { id: clientId, name, avatar, pos: 0, stars: 0 }
+      if (myRole === "host") {
+        if (!snap.exists()) {
+          await set(roomRef(), {
+            hostId: clientId,
+            level,
+            targetStars,
+            status: "PLAYING",
+            turnIndex: 0,
+            dice: [1, 1],
+            rollNonce: 0,
+            phase: "ROLLING",
+            activeCard: null,
+            tiles: buildBoardTiles(level),
+            players: {}
+          });
+        } else {
+          // Pastikan ID Host tidak ikut tersimpan sebagai pemain
+          await remove(ref(db, `rooms/${roomCode}/players/${clientId}`));
+          if (!snap.val().tiles) {
+            await update(roomRef(), {
+              level, targetStars, status: "PLAYING",
+              tiles: buildBoardTiles(level)
+            });
           }
-        });
+        }
       } else {
         await set(ref(db, `rooms/${roomCode}/players/${clientId}`), {
-          id: clientId, name, avatar, pos: 0, stars: 0
+          id: clientId, name, avatar, role: "player", pos: 0, stars: 0
         });
-        if (myRole === "host" && (!snap.exists() || !snap.val().tiles)) {
-          await update(roomRef(), {
-            level, targetStars, status: "PLAYING",
-            tiles: buildBoardTiles(level)
-          });
-        }
       }
 
       if (unsubRoom) unsubRoom();
@@ -812,17 +852,17 @@
         lastRollNonce = nextState.rollNonce || lastRollNonce;
         state = nextState;
 
-        if (nonceChanged) {
+        if (nonceChanged && !isAnimatingDice) {
           renderPlayers();
           animateDiceRoll(state.dice || [1, 1], () => {
             render();
           });
-        } else {
+        } else if (!isAnimatingDice) {
           render();
         }
 
-        const players = Object.values(state.players || {});
-        const active = players[state.turnIndex || 0];
+        const players = getOrderedPlayers(state.players);
+        const active = players.length ? players[(state.turnIndex || 0) % players.length] : null;
         if (
           myRole === "host" &&
           state.phase === "ROLLING" &&
