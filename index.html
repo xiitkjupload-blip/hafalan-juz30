@@ -3,83 +3,324 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Petualangan Hafalan Juz 30 — Multiplayer</title>
+  <title>Petualangan Hafalan Juz 30 v2.0 — Multiplayer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --bg:#f7f5ee; --card:#fff; --ink:#16302b; --accent:#0f766e; --gold:#d97706; }
-    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--ink); margin: 0; padding: 20px; }
-    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
-    .panel { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    input, select, button { padding: 10px 14px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 14px; }
-    button { background: var(--accent); color: #fff; border: none; font-weight: 600; cursor: pointer; }
-    button:disabled { opacity: .45; cursor: not-allowed; }
-    button.secondary { background: #e2e8f0; color: var(--ink); }
-    button.gold { background: var(--gold); }
-    .grid-board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-    .tile { border: 2px solid #cbd5e1; border-radius: 10px; padding: 8px; min-height: 76px; font-size: 12px; background: #fafaf9; }
-    .tile.active { border-color: var(--gold); background: #fffbeb; }
-    .players { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-    .p-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }
-    .badge { font-size: 11px; padding: 4px 10px; border-radius: 999px; background: #ccfbf1; color: #0f766e; font-weight: 600; }
+    :root {
+      --emerald: #0f766e;
+      --emerald-dark: #115e59;
+      --gold: #d97706;
+      --gold-light: #fef3c7;
+      --cream: #faf6ee;
+      --card: #ffffff;
+      --ink: #16302b;
+      --muted: #526762;
+      --danger: #dc2626;
+      --blue: #2563eb;
+      --purple: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(15,118,110,.08), transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(217,119,6,.10), transparent 40%),
+        var(--cream);
+      min-height: 100vh;
+    }
+    h1, h2, h3, .title-font { font-family: 'Fredoka', system-ui, sans-serif; }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 18px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+      color: #fff; padding: 16px 20px; border-radius: 18px;
+      box-shadow: 0 10px 26px rgba(15,118,110,.22);
+      margin-bottom: 18px;
+    }
+    .topbar h1 { margin: 0; font-size: 1.45rem; letter-spacing: .2px; }
+    .topbar small { opacity: .9; }
+    .badge {
+      background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.32);
+      padding: 6px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700;
+    }
+
+    /* Lobby */
+    .lobby-card {
+      max-width: 680px; margin: 24px auto; background: var(--card);
+      border-radius: 22px; padding: 26px; box-shadow: 0 14px 36px rgba(22,48,43,.09);
+      border: 2px solid rgba(15,118,110,.12);
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    label { display: block; font-size: .82rem; font-weight: 700; margin-bottom: 6px; color: var(--muted); }
+    input, select {
+      width: 100%; padding: 11px 13px; border-radius: 12px;
+      border: 1.5px solid #cbd5e1; font-size: .95rem; font-family: inherit;
+      background: #fff; color: var(--ink);
+    }
+    input:focus, select:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(15,118,110,.14); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 18px; border: none; border-radius: 12px; font-weight: 700;
+      font-size: .95rem; cursor: pointer; transition: transform .12s, box-shadow .12s, opacity .12s;
+      font-family: 'Fredoka', system-ui, sans-serif;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary { background: var(--emerald); color: #fff; box-shadow: 0 6px 14px rgba(15,118,110,.25); }
+    .btn-gold { background: var(--gold); color: #fff; box-shadow: 0 6px 14px rgba(217,119,6,.25); }
+    .btn-soft { background: #e2e8f0; color: var(--ink); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .lobby-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    /* Game Layout */
+    .game-layout { display: none; grid-template-columns: 1fr 330px; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .game-layout { grid-template-columns: 1fr; } }
+
+    /* Monopoly Board 6x6 perimeter (20 tiles) */
+    .board-wrap {
+      background: #e6f2ef; padding: 12px; border-radius: 22px;
+      border: 3px solid var(--emerald);
+      box-shadow: 0 14px 32px rgba(22,48,43,.1);
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(6, minmax(84px, 1fr));
+      gap: 7px;
+    }
+    @media (max-width: 640px) {
+      .board { grid-template-rows: repeat(6, minmax(64px, 1fr)); gap: 4px; }
+    }
+    .tile {
+      background: #fff; border-radius: 12px; padding: 6px;
+      border: 2px solid #cbd5e1; display: flex; flex-direction: column;
+      justify-content: space-between; position: relative; overflow: hidden;
+      font-size: .72rem; transition: transform .15s, border-color .15s;
+    }
+    .tile.active-tile {
+      border-color: var(--gold); background: var(--gold-light);
+      transform: translateY(-2px); box-shadow: 0 6px 14px rgba(217,119,6,.25);
+    }
+    .tile-band { height: 7px; border-radius: 99px; margin-bottom: 4px; }
+    .band-start { background: #10b981; }
+    .band-surah { background: var(--emerald); }
+    .band-kesempatan { background: var(--blue); }
+    .band-dana { background: var(--gold); }
+    .band-murajaah { background: var(--purple); }
+    .tile-name { font-weight: 700; line-height: 1.15; font-size: .75rem; }
+    .tile-sub { font-size: .64rem; color: var(--muted); }
+    .pawns { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+    .pawn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%; font-size: .78rem;
+      background: #fff; border: 2px solid var(--emerald);
+      box-shadow: 0 2px 5px rgba(0,0,0,.15);
+    }
+
+    /* Center hub inside board */
+    .board-center {
+      grid-column: 2 / 6; grid-row: 2 / 6;
+      background: linear-gradient(160deg, #ffffff, #f0fdf9);
+      border-radius: 18px; border: 2px dashed rgba(15,118,110,.35);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 16px; gap: 10px;
+    }
+    .dice-row { display: flex; gap: 14px; margin: 4px 0; }
+    .die {
+      width: 58px; height: 58px; border-radius: 14px;
+      background: #fff; border: 2.5px solid var(--emerald);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; font-weight: 700; color: var(--emerald-dark);
+      box-shadow: 0 6px 0 rgba(15,118,110,.18);
+    }
+    .die.rolling { animation: shake .45s linear infinite; }
+    @keyframes shake {
+      0%,100% { transform: rotate(0deg); }
+      25% { transform: rotate(-12deg) scale(1.06); }
+      75% { transform: rotate(12deg) scale(1.06); }
+    }
+
+    /* Sidebar */
+    .sidebar { display: grid; gap: 14px; }
+    .panel {
+      background: var(--card); border-radius: 18px; padding: 16px;
+      box-shadow: 0 10px 26px rgba(22,48,43,.08);
+      border: 1px solid rgba(15,118,110,.12);
+    }
+    .panel h3 { margin: 0 0 10px; font-size: 1.05rem; }
+    .player-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 12px; border: 1.5px solid #e2e8f0;
+      margin-bottom: 8px; background: #fafaf9;
+    }
+    .player-item.turn { border-color: var(--gold); background: var(--gold-light); }
+    .stars { font-weight: 700; color: var(--gold); font-size: 1rem; }
+
+    /* Modal Challenge Card */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,.58);
+      display: none; align-items: center; justify-content: center;
+      padding: 18px; z-index: 50; backdrop-filter: blur(4px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 460px; background: #fff; border-radius: 22px;
+      padding: 24px; text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,.28);
+      border-top: 8px solid var(--emerald);
+      animation: pop .2s ease-out;
+    }
+    @keyframes pop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal.kesempatan { border-top-color: var(--blue); }
+    .modal.dana { border-top-color: var(--gold); }
+    .modal.murajaah { border-top-color: var(--purple); }
+    .modal-tag {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      font-size: .75rem; font-weight: 700; background: #ccfbf1; color: var(--emerald-dark);
+      margin-bottom: 8px;
+    }
+    .modal h2 { margin: 4px 0 10px; font-size: 1.5rem; }
+    .modal p { font-size: 1.02rem; line-height: 1.5; margin: 0 0 16px; color: #334155; }
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+
+    /* Podium */
+    .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="panel">
-      <div class="row" style="justify-content:space-between">
-        <div>
-          <h2 style="margin:0">Petualangan Hafalan Juz 30</h2>
-          <small id="connStatus">Siap terhubung ke Firebase Realtime Database</small>
-        </div>
-        <span class="badge" id="roleBadge">LOBBY</span>
+  <canvas id="confettiCanvas" class="confetti"></canvas>
+
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>🌙 Petualangan Hafalan Juz 30 v2.0</h1>
+        <small id="connStatus">Siap terhubung ke Firebase Realtime Database</small>
       </div>
-      <hr style="border:none;border-top:1px solid #e2e8f0;margin:12px 0" />
-      <div class="row">
-        <input id="roomInput" placeholder="Kode Room (mis. JUZ-4821)" value="JUZ-4821" />
-        <input id="nameInput" placeholder="Nama Pemain / Guru" value="Ustadz/Bunda" />
-        <select id="roleSelect">
-          <option value="host">Host Penilai (Papan & Juri)</option>
-          <option value="player">Pemain (Kontroler HP)</option>
-        </select>
-        <button id="joinBtn">Masuk / Buat Room</button>
-        <button class="secondary" id="copyLinkBtn">Salin Link Invite</button>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span class="badge" id="levelBadge">LEVEL: PEMULA</span>
+        <span class="badge" id="roleBadge">LOBBY</span>
       </div>
     </div>
 
-    <div class="panel" id="gamePanel" style="display:none">
-      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+    <!-- LOBBY -->
+    <div class="lobby-card" id="lobbyPanel">
+      <h2 style="margin-top:0">Buat atau Gabung Room Multiplayer</h2>
+      <div class="form-grid">
         <div>
-          <strong>Giliran:</strong> <span id="turnName">-</span> |
-          <strong>Dadu:</strong> <span id="diceOut">-</span>
+          <label>Kode Room</label>
+          <input id="roomInput" value="JUZ-4821" placeholder="Contoh: JUZ-4821" />
         </div>
-        <div class="row">
-          <button id="rollBtn">Lempar Dadu</button>
-          <span id="hostControls" style="display:none">
-            <button class="gold" id="passBtn">✅ Berhasil (+2★)</button>
-            <button class="secondary" id="retryBtn">🔁 Coba Lagi</button>
-          </span>
+        <div>
+          <label>Nama Kamu</label>
+          <input id="nameInput" value="Ustadz/Bunda" placeholder="Nama anak atau guru" />
+        </div>
+        <div>
+          <label>Peran</label>
+          <select id="roleSelect">
+            <option value="host">Host Penilai (Papan & Juri)</option>
+            <option value="player">Pemain (Kontroler HP)</option>
+          </select>
+        </div>
+        <div>
+          <label>Level Permainan (Diatur Host)</label>
+          <select id="levelSelect">
+            <option value="PEMULA">Pemula (An-Nas – Ad-Duha)</option>
+            <option value="MENENGAH">Menengah (Al-Lail – Al-Buruj)</option>
+            <option value="MASTER">Master (Juz 30 Lengkap Acak)</option>
+          </select>
+        </div>
+        <div>
+          <label>Target Bintang Menang</label>
+          <select id="targetSelect">
+            <option value="12">12 Bintang (Cepat)</option>
+            <option value="18" selected>18 Bintang (Standar)</option>
+            <option value="25">25 Bintang (Seru)</option>
+          </select>
+        </div>
+        <div>
+          <label>Pion Karakter</label>
+          <select id="avatarSelect">
+            <option value="⭐">⭐ Bintang</option>
+            <option value="🌙">🌙 Bulan</option>
+            <option value="🏮">🏮 Lentera</option>
+            <option value="🕌">🕌 Masjid</option>
+          </select>
         </div>
       </div>
 
-      <div class="grid-board" id="board"></div>
+      <div class="lobby-actions">
+        <button class="btn btn-primary" id="joinBtn">🚀 Masuk / Buat Room</button>
+        <button class="btn btn-soft" id="copyLinkBtn">🔗 Salin Link Invite</button>
+      </div>
+      <p style="font-size:.82rem;color:var(--muted);margin-top:14px;margin-bottom:0">
+        Tips: Bagikan <strong>Link Invite</strong> atau <strong>Kode Room</strong> yang sama ke HP pemain. Hanya layar <strong>Host Penilai</strong> yang dapat menekan tombol penilaian hafalan.
+      </p>
+    </div>
 
-      <h3 style="margin:16px 0 8px">Pemain</h3>
-      <div class="players" id="playersList"></div>
+    <!-- GAME AREA -->
+    <div class="game-layout" id="gameLayout">
+      <div class="board-wrap">
+        <div class="board" id="board"></div>
+      </div>
 
-      <h3 style="margin:16px 0 8px">Kartu Tantangan Aktif</h3>
-      <div class="p-card" id="cardBox">Belum ada tantangan aktif.</div>
+      <div class="sidebar">
+        <div class="panel">
+          <h3>👥 Pemain & Skor</h3>
+          <div id="playersList"></div>
+          <div style="font-size:.82rem;color:var(--muted);margin-top:6px">
+            Target menang: <strong id="targetOut">18</strong> ⭐
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>🎮 Kontrol Cepat</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button class="btn btn-soft" id="copyLinkBtn2">🔗 Link Room</button>
+            <button class="btn btn-soft" id="muteBtn">🔊 Suara: ON</button>
+            <button class="btn btn-danger" id="resetBtn" style="display:none">🔄 Reset Room</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KARTU TANTANGAN / BONUS -->
+  <div class="modal-backdrop" id="cardModal">
+    <div class="modal" id="modalBox">
+      <span class="modal-tag" id="modalTag">SURAT</span>
+      <h2 id="modalTitle">Al-Ikhlas</h2>
+      <p id="modalDesc">Bacakan ayat 1–4 dengan tartil!</p>
+      <div class="modal-actions" id="modalActions"></div>
+      <div id="waitingNote" style="font-size:.85rem;color:var(--muted);margin-top:8px;display:none">
+        Menunggu penilaian dari Host Penilai...
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PEMENANG -->
+  <div class="modal-backdrop" id="winModal">
+    <div class="modal dana">
+      <span class="modal-tag">🎉 SELAMAT!</span>
+      <h2 id="winTitle">Juara Hafalan!</h2>
+      <p id="winDesc">Barakallahu fiik, target bintang tercapai!</p>
+      <div class="modal-actions">
+        <button class="btn btn-gold" id="playAgainBtn">🔁 Main Lagi (Acak Ulang)</button>
+      </div>
     </div>
   </div>
 
   <script type="module">
-    // Import SDK Firebase (versi CDN modul untuk file HTML statis)
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-analytics.js";
     import {
       getDatabase, ref, set, update, onValue, get
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-    // Konfigurasi proyek Firebase Anda
     const firebaseConfig = {
       apiKey: "AIzaSyC7zZC7T7q2dooobX_hPvJR4O4cTGUKFBg",
       authDomain: "hafalan-juz30-9a96d.firebaseapp.com",
@@ -91,27 +332,135 @@
       measurementId: "G-2TXBVQDQPM"
     };
 
-    // Inisialisasi Firebase
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
-    // Analytics hanya aktif di lingkungan web (HTTPS/HTTP), aman dibungkus try-catch
-    let analytics = null;
-    try { analytics = getAnalytics(app); } catch (_) {}
+    try { getAnalytics(app); } catch (_) {}
 
-    const SURAHS = [
-      "An-Naba", "An-Nazi'at", "Abasa", "At-Takwir", "Al-Infitar",
-      "Al-Mutaffifin", "Al-Inshiqaq", "Al-Buruj", "At-Tariq", "Al-A'la",
-      "Al-Ghashiyah", "Al-Fajr", "Al-Balad", "Ash-Shams", "Al-Layl",
-      "Ad-Duha", "Ash-Sharh", "At-Tin", "Al-Alaq", "Al-Qadr",
-      "Muraja'ah", "Bonus", "Kesempatan", "Dana Umum"
-    ].slice(0, 20);
+    // Data Surat per Level
+    const SURAH_POOLS = {
+      PEMULA: [
+        "An-Nas", "Al-Falaq", "Al-Ikhlas", "Al-Masad", "An-Nasr",
+        "Al-Kafirun", "Al-Kawthar", "Al-Ma'un", "Quraysh", "Al-Fil",
+        "Al-Humazah", "Al-Asr", "At-Takathur", "Al-Qari'ah", "Al-Adiyat",
+        "Az-Zalzalah", "Ad-Duha"
+      ],
+      MENENGAH: [
+        "Al-Layl", "Ash-Shams", "Al-Balad", "Al-Fajr", "Al-Ghashiyah",
+        "Al-A'la", "At-Tariq", "Al-Buruj", "At-Tin", "Al-Alaq",
+        "Al-Qadr", "Al-Bayyinah", "Ash-Sharh", "Ad-Duha", "Al-Asr", "Al-Fil"
+      ],
+      MASTER: [
+        "An-Naba", "An-Nazi'at", "Abasa", "At-Takwir", "Al-Infitar",
+        "Al-Mutaffifin", "Al-Inshiqaq", "Al-Buruj", "At-Tariq", "Al-A'la",
+        "Al-Ghashiyah", "Al-Fajr", "Al-Balad", "Ash-Shams", "Al-Layl",
+        "Ad-Duha", "Ash-Sharh", "At-Tin", "Al-Alaq", "Al-Qadr",
+        "Al-Bayyinah", "Az-Zalzalah", "Al-Adiyat", "Al-Qari'ah", "At-Takathur",
+        "Al-Asr", "Al-Humazah", "Al-Fil", "Quraysh", "Al-Ma'un",
+        "Al-Kawthar", "Al-Kafirun", "An-Nasr", "Al-Masad", "Al-Ikhlas",
+        "Al-Falaq", "An-Nas"
+      ]
+    };
 
-    const PROMPTS = [
-      "Sambung 2 ayat terakhir surat ini.",
-      "Sebutkan arti nama surat & jumlah ayatnya.",
-      "Setor hafalan ayat 1–3 dengan tartil.",
-      "Tebak ayat setelah bacaan yang dibacakan Host."
+    const CHALLENGES = [
+      "Setor hafalan ayat 1–3 dengan tartil!",
+      "Sambung 2 ayat terakhir dari surat ini.",
+      "Sebutkan arti nama surat dan jumlah ayatnya.",
+      "Lanjutkan ayat setelah dibacakan oleh Host.",
+      "Bacakan surat ini dengan suara jelas & tenang."
     ];
+
+    const KESEMPATAN_CARDS = [
+      { title: "Tantangan Cepat!", desc: "Baca surat Al-Ikhlas 1x. Berhasil: +2 ⭐", stars: 2 },
+      { title: "Sambung Ayat!", desc: "Host bacakan 1 ayat pendek, lanjutkan 2 ayat berikutnya. +3 ⭐", stars: 3 },
+      { title: "Maju 2 Langkah!", desc: "Semangat muraja'ah! Dapatkan bonus +1 ⭐", stars: 1 },
+      { title: "Doa Sebelum Belajar", desc: "Bacakan doa sebelum belajar bersama. +2 ⭐", stars: 2 },
+      { title: "Tebak Surat!", desc: "Sebutkan 3 surat terakhir di Juz 30 secara berurutan. +2 ⭐", stars: 2 },
+      { title: "Baca Tartil", desc: "Baca surat An-Nas dengan makhraj yang jelas. +2 ⭐", stars: 2 },
+      { title: "Tantangan Al-Asr", desc: "Bacakan surat Al-Asr dan artinya secara singkat. +3 ⭐", stars: 3 },
+      { title: "Semangat Pagi!", desc: "Ucapkan Basmalah & Hamdalah dengan ceria. +1 ⭐", stars: 1 },
+      { title: "Tebak Jumlah Ayat", desc: "Berapa jumlah ayat surat Al-Falaq & Al-Ikhlas? +2 ⭐", stars: 2 },
+      { title: "Hafalan Kompak", desc: "Baca surat Al-Kawthar dengan lancar. +2 ⭐", stars: 2 },
+      { title: "Doa Kedua Orang Tua", desc: "Bacakan doa untuk kedua orang tua. +2 ⭐", stars: 2 },
+      { title: "Fokus Juz 30", desc: "Sebutkan nama surat setelah Al-Kafirun. +1 ⭐", stars: 1 },
+      { title: "Bintang Keberanian", desc: "Setor 1 surat pendek favoritmu hari ini. +2 ⭐", stars: 2 },
+      { title: "Muraja'ah Kilat", desc: "Baca surat Quraysh atau Al-Fil. +3 ⭐", stars: 3 },
+      { title: "Bonus Ketekunan", desc: "Tetap sabar menunggu giliran! +1 ⭐", stars: 1 }
+    ];
+
+    const DANA_UMUM_CARDS = [
+      { title: "Hadiah Umi/Abi!", desc: "Alhamdulillah, kamu dapat bonus +2 ⭐", stars: 2 },
+      { title: "Senyum Sedekah", desc: "Beri senyum terbaik ke semua pemain! +1 ⭐", stars: 1 },
+      { title: "Rajin Mengaji", desc: "Bonus kerajinan hafalan hari ini +2 ⭐", stars: 2 },
+      { title: "Berkah Jumat", desc: "Dapatkan bintang tambahan +3 ⭐", stars: 3 },
+      { title: "Anak Shalih/Shalihah", desc: "Apresiasi adab baik selama bermain. +2 ⭐", stars: 2 },
+      { title: "Hadiah Konsisten", desc: "Tidak menyerah saat muraja'ah! +2 ⭐", stars: 2 },
+      { title: "Bintang Kejutan", desc: "Alhamdulillah rezeki bintang +1 ⭐", stars: 1 },
+      { title: "Sapa Salam", desc: "Ucapkan Assalamu'alaikum dengan semangat! +1 ⭐", stars: 1 },
+      { title: "Bonus Kelompok", desc: "Semua ikut tepuk tangan semangat! +2 ⭐", stars: 2 },
+      { title: "Langkah Maju", desc: "Kado dari pos Dana Umum +2 ⭐", stars: 2 },
+      { title: "Hati Tenang", desc: "Baca Istighfar 3x lalu terima +1 ⭐", stars: 1 },
+      { title: "Bonus Tartil", desc: "Apresiasi bacaan pelan dan jelas. +2 ⭐", stars: 2 },
+      { title: "Semangat Hafidz", desc: "Kado motivasi penghafal Qur'an +3 ⭐", stars: 3 },
+      { title: "Ucapan Syukur", desc: "Ucapkan Alhamdulillah 3x. +1 ⭐", stars: 1 },
+      { title: "Kejutan Manis", desc: "Bintang bonus cuma-cuma +2 ⭐", stars: 2 }
+    ];
+
+    // Urutan koordinat keliling papan 6x6 (20 petak)
+    const PERIMETER_COORDS = [
+      [1,1],[1,2],[1,3],[1,4],[1,5],[1,6],
+      [2,6],[3,6],[4,6],[5,6],[6,6],
+      [6,5],[6,4],[6,3],[6,2],[6,1],
+      [5,1],[4,1],[3,1],[2,1]
+    ];
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildBoardTiles(level) {
+      const pool = shuffle(SURAH_POOLS[level] || SURAH_POOLS.PEMULA);
+      let idx = 0;
+      const tiles = [];
+      for (let i = 0; i < 20; i++) {
+        if (i === 0) {
+          tiles.push({ type: "START", name: "START", sub: "+1 ⭐ lewat" });
+        } else if (i === 5 || i === 15) {
+          tiles.push({ type: "KESEMPATAN", name: "Kesempatan", sub: "Tantangan!" });
+        } else if (i === 10) {
+          tiles.push({ type: "MURAJAAH", name: "Pos Muraja'ah", sub: "Ulang 1 surat" });
+        } else if (i === 3 || i === 13) {
+          tiles.push({ type: "DANA", name: "Dana Umum", sub: "Bonus ⭐" });
+        } else {
+          const surah = pool[idx % pool.length];
+          idx++;
+          tiles.push({ type: "SURAH", name: surah, sub: "Setor ayat" });
+        }
+      }
+      return tiles;
+    }
+
+    // Audio Web API
+    let muted = false;
+    function beep(freq = 520, dur = 0.12, type = "sine") {
+      if (muted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        osc.connect(gain); gain.connect(ctx.destination);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+        osc.stop(ctx.currentTime + dur);
+      } catch (_) {}
+    }
 
     const $ = (id) => document.getElementById(id);
     const clientId = localStorage.getItem("juz30_cid") || ("c_" + Math.random().toString(36).slice(2, 9));
@@ -122,76 +471,205 @@
     let state = null;
     let unsubRoom = null;
 
-    function roomRef() {
-      return ref(db, "rooms/" + roomCode);
+    function roomRef() { return ref(db, "rooms/" + roomCode); }
+
+    function renderBoard() {
+      if (!state || !state.tiles) return;
+      const players = Object.values(state.players || {});
+      const activePlayer = players[state.turnIndex || 0];
+      const dice = state.dice || [1, 1];
+      const isMyTurn = activePlayer && activePlayer.id === clientId;
+
+      let html = state.tiles.map((t, i) => {
+        const [r, c] = PERIMETER_COORDS[i];
+        const bandClass =
+          t.type === "START" ? "band-start" :
+          t.type === "KESEMPATAN" ? "band-kesempatan" :
+          t.type === "DANA" ? "band-dana" :
+          t.type === "MURAJAAH" ? "band-murajaah" : "band-surah";
+        const here = players.filter(p => (p.pos || 0) === i);
+        const isActive = activePlayer && (activePlayer.pos || 0) === i;
+        return `
+          <div class="tile ${isActive ? "active-tile" : ""}" style="grid-row:${r};grid-column:${c}">
+            <div>
+              <div class="tile-band ${bandClass}"></div>
+              <div class="tile-name">${t.name}</div>
+              <div class="tile-sub">${t.sub}</div>
+            </div>
+            <div class="pawns">
+              ${here.map(p => `<span class="pawn" title="${p.name}">${p.avatar || "⭐"}</span>`).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const rollDisabled = !(state.phase === "ROLLING" && (myRole === "host" || isMyTurn));
+      html += `
+        <div class="board-center">
+          <div style="font-size:.82rem;font-weight:700;color:var(--emerald)">
+            ${activePlayer ? `Giliran: ${activePlayer.avatar || "⭐"} ${activePlayer.name}` : "Menunggu pemain..."}
+          </div>
+          <div class="dice-row">
+            <div class="die">${dice[0]}</div>
+            <div class="die">${dice[1]}</div>
+          </div>
+          <button class="btn btn-primary" id="rollBtn" ${rollDisabled ? "disabled" : ""}>
+            🎲 Lempar Dadu
+          </button>
+          <div style="font-size:.75rem;color:var(--muted)">
+            ${state.phase === "ROLLING" ? "Tekan dadu untuk melangkah!" : "Kartu tantangan sedang aktif"}
+          </div>
+        </div>
+      `;
+      $("board").innerHTML = html;
+      const rollBtn = $("rollBtn");
+      if (rollBtn) rollBtn.onclick = handleRollClick;
+    }
+
+    function renderPlayers() {
+      const players = Object.values(state.players || {});
+      const idx = state.turnIndex || 0;
+      $("playersList").innerHTML = players.map((p, i) => `
+        <div class="player-item ${i === idx ? "turn" : ""}">
+          <div>
+            <strong>${p.avatar || "⭐"} ${p.name}</strong> ${i === idx ? "🎯" : ""}
+            <div style="font-size:.75rem;color:var(--muted)">Petak ${(p.pos || 0) + 1}</div>
+          </div>
+          <div class="stars">${p.stars || 0} ⭐</div>
+        </div>
+      `).join("");
+      $("targetOut").textContent = state.targetStars || 18;
+    }
+
+    function renderModal() {
+      const card = state.activeCard;
+      const modal = $("cardModal");
+      if (!card || state.phase !== "JUDGING") {
+        modal.classList.remove("open");
+        return;
+      }
+      const box = $("modalBox");
+      box.className = "modal " + (card.type === "KESEMPATAN" ? "kesempatan" : card.type === "DANA" ? "dana" : card.type === "MURAJAAH" ? "murajaah" : "");
+      $("modalTag").textContent = card.tag || card.type;
+      $("modalTitle").textContent = card.title;
+      $("modalDesc").textContent = card.desc;
+
+      const actions = $("modalActions");
+      const waiting = $("waitingNote");
+      if (myRole === "host") {
+        waiting.style.display = "none";
+        const bonus = card.stars || 2;
+        actions.innerHTML = `
+          <button class="btn btn-gold" id="passBtn">✅ Berhasil (+${bonus} ⭐)</button>
+          <button class="btn btn-soft" id="helpBtn">🟡 Bantuan (+1 ⭐)</button>
+          <button class="btn btn-danger" id="retryBtn">🔁 Coba Lagi</button>
+        `;
+        $("passBtn").onclick = () => judge(bonus);
+        $("helpBtn").onclick = () => judge(1);
+        $("retryBtn").onclick = () => judge(0);
+      } else {
+        actions.innerHTML = "";
+        waiting.style.display = "block";
+      }
+      modal.classList.add("open");
+    }
+
+    function launchConfetti() {
+      const canvas = $("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      const pieces = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width, y: -20 - Math.random() * 200,
+        r: 4 + Math.random() * 6, c: ["#0f766e","#d97706","#2563eb","#10b981","#f43f5e"][Math.floor(Math.random()*5)],
+        v: 2 + Math.random() * 4
+      }));
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.y += p.v; p.x += Math.sin(p.y / 25);
+          ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        });
+        if (++frames < 220) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      draw();
     }
 
     function render() {
       if (!state) return;
-      $("gamePanel").style.display = "block";
+      $("lobbyPanel").style.display = "none";
+      $("gameLayout").style.display = "grid";
+      $("levelBadge").textContent = "LEVEL: " + (state.level || "PEMULA");
       $("roleBadge").textContent = `${roomCode} • ${myRole.toUpperCase()}`;
+      $("resetBtn").style.display = myRole === "host" ? "inline-flex" : "none";
 
-      const players = Object.values(state.players || {});
-      const turnIndex = state.turnIndex || 0;
-      const activePlayer = players[turnIndex];
-      const dice = state.dice || [1, 1];
+      renderBoard();
+      renderPlayers();
+      renderModal();
 
-      $("turnName").textContent = activePlayer ? `${activePlayer.name} (Petak ${activePlayer.pos + 1})` : "-";
-      $("diceOut").textContent = `${dice[0]} + ${dice[1]}`;
-
-      const isMyTurn = activePlayer && activePlayer.id === clientId;
-      $("rollBtn").disabled = !(state.phase === "ROLLING" && (myRole === "host" || isMyTurn));
-      $("hostControls").style.display = myRole === "host" ? "inline-flex" : "none";
-
-      $("board").innerHTML = SURAHS.map((name, i) => {
-        const here = players.filter(p => p.pos === i).map(p => p.name).join(", ");
-        const isTurnTile = activePlayer && activePlayer.pos === i;
-        return `<div class="tile ${isTurnTile ? "active" : ""}">
-          <strong>${i + 1}. ${name}</strong>
-          <div style="margin-top:6px;color:#0f766e">${here || ""}</div>
-        </div>`;
-      }).join("");
-
-      $("playersList").innerHTML = players.map((p, idx) => `
-        <div class="p-card">
-          <strong>${p.name}</strong> ${idx === turnIndex ? "🎯" : ""}
-          <div>⭐ Bintang: <strong>${p.stars || 0}</strong></div>
-          <small>Posisi: ${(p.pos || 0) + 1}</small>
-        </div>
-      `).join("");
-
-      $("cardBox").innerHTML = state.activeCard
-        ? `<strong>${state.activeCard.surah}</strong> — ${state.activeCard.prompt} <em>(Status: ${state.phase})</em>`
-        : "Lempar dadu untuk membuka tantangan surat.";
+      const winModal = $("winModal");
+      if (state.status === "FINISHED" && state.winner) {
+        $("winTitle").textContent = `🎉 ${state.winner.avatar || "⭐"} ${state.winner.name} Juara!`;
+        $("winDesc").textContent = `Mencapai ${state.winner.stars} bintang! Barakallahu fiik!`;
+        if (!winModal.classList.contains("open")) {
+          beep(784, 0.25); setTimeout(() => beep(988, 0.35), 180);
+          launchConfetti();
+        }
+        winModal.classList.add("open");
+        $("playAgainBtn").style.display = myRole === "host" ? "inline-flex" : "none";
+      } else {
+        winModal.classList.remove("open");
+      }
     }
 
     async function executeHostRoll() {
-      if (!state || state.phase !== "ROLLING") return;
+      if (!state || state.phase !== "ROLLING" || !state.tiles) return;
       const players = Object.values(state.players || {});
       if (!players.length) return;
-
       const idx = state.turnIndex || 0;
       const active = players[idx];
       if (!active) return;
 
+      beep(380, 0.08, "triangle");
       const d1 = Math.ceil(Math.random() * 6);
       const d2 = Math.ceil(Math.random() * 6);
-      const nextPos = ((active.pos || 0) + d1 + d2) % SURAHS.length;
-      const card = {
-        surah: SURAHS[nextPos],
-        prompt: PROMPTS[Math.floor(Math.random() * PROMPTS.length)]
-      };
+      const oldPos = active.pos || 0;
+      const rawPos = oldPos + d1 + d2;
+      const nextPos = rawPos % 20;
+      const passedStart = rawPos >= 20 ? 1 : 0;
 
-      await update(roomRef(), {
+      const tile = state.tiles[nextPos];
+      let card;
+      if (tile.type === "KESEMPATAN") {
+        const c = KESEMPATAN_CARDS[Math.floor(Math.random() * KESEMPATAN_CARDS.length)];
+        card = { type: "KESEMPATAN", tag: "KESEMPATAN", title: c.title, desc: c.desc, stars: c.stars };
+      } else if (tile.type === "DANA") {
+        const c = DANA_UMUM_CARDS[Math.floor(Math.random() * DANA_UMUM_CARDS.length)];
+        card = { type: "DANA", tag: "DANA UMUM", title: c.title, desc: c.desc, stars: c.stars };
+      } else if (tile.type === "MURAJAAH") {
+        card = { type: "MURAJAAH", tag: "POS MURAJA'AH", title: "Ulang 1 Surat Pendek", desc: "Pilih 1 surat yang sudah dihafal untuk diulang bersama.", stars: 2 };
+      } else if (tile.type === "START") {
+        card = { type: "DANA", tag: "START", title: "Alhamdulillah 1 Putaran!", desc: "Bonus konsistensi melewati garis START.", stars: 2 };
+      } else {
+        const q = CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)];
+        card = { type: "SURAH", tag: "SURAT • " + (state.level || "PEMULA"), title: tile.name, desc: q, stars: 2 };
+      }
+
+      const updates = {
         dice: [d1, d2],
         phase: "JUDGING",
         activeCard: card,
         rollRequest: null,
         [`players/${active.id}/pos`]: nextPos
-      });
+      };
+      if (passedStart) {
+        updates[`players/${active.id}/stars`] = (active.stars || 0) + passedStart;
+      }
+      await update(roomRef(), updates);
     }
 
-    async function rollDice() {
+    async function handleRollClick() {
       if (!state || state.phase !== "ROLLING") return;
       if (myRole === "host") {
         await executeHostRoll();
@@ -200,21 +678,47 @@
       }
     }
 
-    async function judge(passed) {
+    async function judge(deltaStars) {
       if (myRole !== "host" || !state) return;
       const players = Object.values(state.players || {});
       if (!players.length) return;
-
       const idx = state.turnIndex || 0;
       const active = players[idx];
+      const newStars = (active.stars || 0) + deltaStars;
+
+      if (deltaStars > 0) beep(660, 0.16);
+      else beep(260, 0.16, "sawtooth");
+
       const updates = {
         phase: "ROLLING",
         activeCard: null,
-        turnIndex: (idx + 1) % players.length
+        turnIndex: (idx + 1) % players.length,
+        [`players/${active.id}/stars`]: newStars
       };
-      if (active && passed) {
-        updates[`players/${active.id}/stars`] = (active.stars || 0) + 2;
+      if (newStars >= (state.targetStars || 18)) {
+        updates.status = "FINISHED";
+        updates.winner = { name: active.name, avatar: active.avatar || "⭐", stars: newStars };
       }
+      await update(roomRef(), updates);
+    }
+
+    async function resetRoom() {
+      if (myRole !== "host" || !state) return;
+      const level = state.level || "PEMULA";
+      const updates = {
+        status: "PLAYING",
+        winner: null,
+        turnIndex: 0,
+        dice: [1, 1],
+        phase: "ROLLING",
+        activeCard: null,
+        rollRequest: null,
+        tiles: buildBoardTiles(level)
+      };
+      Object.keys(state.players || {}).forEach(pid => {
+        updates[`players/${pid}/pos`] = 0;
+        updates[`players/${pid}/stars`] = 0;
+      });
       await update(roomRef(), updates);
     }
 
@@ -222,23 +726,37 @@
       roomCode = ($("roomInput").value || "JUZ-4821").trim().toUpperCase();
       myRole = $("roleSelect").value;
       const name = ($("nameInput").value || "Pemain").trim();
+      const avatar = $("avatarSelect").value;
+      const level = $("levelSelect").value;
+      const targetStars = Number($("targetSelect").value || 18);
 
       const snap = await get(roomRef());
       if (!snap.exists() && myRole === "host") {
         await set(roomRef(), {
           hostId: clientId,
+          level,
+          targetStars,
+          status: "PLAYING",
           turnIndex: 0,
           dice: [1, 1],
           phase: "ROLLING",
           activeCard: null,
+          tiles: buildBoardTiles(level),
           players: {
-            [clientId]: { id: clientId, name, pos: 0, stars: 0 }
+            [clientId]: { id: clientId, name, avatar, pos: 0, stars: 0 }
           }
         });
       } else {
         await set(ref(db, `rooms/${roomCode}/players/${clientId}`), {
-          id: clientId, name, pos: 0, stars: 0
+          id: clientId, name, avatar, pos: 0, stars: 0
         });
+        // Jika room lama belum punya `tiles`, Host otomatis membangun papan v2.0
+        if (myRole === "host" && (!snap.exists() || !snap.val().tiles)) {
+          await update(roomRef(), {
+            level, targetStars, status: "PLAYING",
+            tiles: buildBoardTiles(level)
+          });
+        }
       }
 
       if (unsubRoom) unsubRoom();
@@ -263,13 +781,20 @@
       $("connStatus").textContent = `Terhubung ke Firebase • Room ${roomCode}`;
     };
 
-    $("rollBtn").onclick = rollDice;
-    $("passBtn").onclick = () => judge(true);
-    $("retryBtn").onclick = () => judge(false);
-    $("copyLinkBtn").onclick = () => {
-      const url = `${location.origin}${location.pathname}?room=${encodeURIComponent($("roomInput").value)}`;
+    function copyInvite() {
+      const code = ($("roomInput").value || roomCode).trim().toUpperCase();
+      const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(code)}`;
       navigator.clipboard?.writeText(url);
       $("connStatus").textContent = "Link room disalin: " + url;
+    }
+
+    $("copyLinkBtn").onclick = copyInvite;
+    $("copyLinkBtn2").onclick = copyInvite;
+    $("resetBtn").onclick = resetRoom;
+    $("playAgainBtn").onclick = resetRoom;
+    $("muteBtn").onclick = () => {
+      muted = !muted;
+      $("muteBtn").textContent = muted ? "🔇 Suara: OFF" : "🔊 Suara: ON";
     };
 
     const params = new URLSearchParams(location.search);
