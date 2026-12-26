@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Petualangan Hafalan Juz 30 — Multiplayer Web App</title>
+  <title>Petualangan Hafalan Juz 30 — Multiplayer</title>
   <style>
     :root { --bg:#f7f5ee; --card:#fff; --ink:#16302b; --accent:#0f766e; --gold:#d97706; }
     body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--ink); margin: 0; padding: 20px; }
-    .wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
     .panel { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     input, select, button { padding: 10px 14px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 14px; }
     button { background: var(--accent); color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
     button.secondary { background: #e2e8f0; color: var(--ink); }
     button.gold { background: var(--gold); }
     .grid-board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
@@ -19,7 +20,7 @@
     .tile.active { border-color: var(--gold); background: #fffbeb; }
     .players { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
     .p-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }
-    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #ccfbf1; color: #0f766e; }
+    .badge { font-size: 11px; padding: 4px 10px; border-radius: 999px; background: #ccfbf1; color: #0f766e; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -28,7 +29,7 @@
       <div class="row" style="justify-content:space-between">
         <div>
           <h2 style="margin:0">Petualangan Hafalan Juz 30</h2>
-          <small id="connStatus">Mode Demo Lokal (BroadcastChannel) — hubungkan Firebase untuk publik lintas internet</small>
+          <small id="connStatus">Siap terhubung ke Firebase Realtime Database</small>
         </div>
         <span class="badge" id="roleBadge">LOBBY</span>
       </div>
@@ -70,16 +71,39 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    // Import SDK Firebase (versi CDN modul untuk file HTML statis)
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-analytics.js";
+    import {
+      getDatabase, ref, set, update, onValue, get
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+    // Konfigurasi proyek Firebase Anda
+    const firebaseConfig = {
+      apiKey: "AIzaSyC7zZC7T7q2dooobX_hPvJR4O4cTGUKFBg",
+      authDomain: "hafalan-juz30-9a96d.firebaseapp.com",
+      databaseURL: "https://hafalan-juz30-9a96d-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "hafalan-juz30-9a96d",
+      storageBucket: "hafalan-juz30-9a96d.firebasestorage.app",
+      messagingSenderId: "1085742598928",
+      appId: "1:1085742598928:web:b7cb3f64f8a8d8e381b395",
+      measurementId: "G-2TXBVQDQPM"
+    };
+
+    // Inisialisasi Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    // Analytics hanya aktif di lingkungan web (HTTPS/HTTP), aman dibungkus try-catch
+    let analytics = null;
+    try { analytics = getAnalytics(app); } catch (_) {}
+
     const SURAHS = [
       "An-Naba", "An-Nazi'at", "Abasa", "At-Takwir", "Al-Infitar",
       "Al-Mutaffifin", "Al-Inshiqaq", "Al-Buruj", "At-Tariq", "Al-A'la",
       "Al-Ghashiyah", "Al-Fajr", "Al-Balad", "Ash-Shams", "Al-Layl",
       "Ad-Duha", "Ash-Sharh", "At-Tin", "Al-Alaq", "Al-Qadr",
-      "Al-Bayyinah", "Az-Zalzalah", "Al-Adiyat", "Al-Qari'ah", "At-Takathur",
-      "Al-Asr", "Al-Humazah", "Al-Fil", "Quraysh", "Al-Ma'un",
-      "Al-Kawthar", "Al-Kafirun", "An-Nasr", "Al-Masad", "Al-Ikhlas",
-      "Al-Falaq", "An-Nas", "Muraja'ah", "Bonus", "Kesempatan"
+      "Muraja'ah", "Bonus", "Kesempatan", "Dana Umum"
     ].slice(0, 20);
 
     const PROMPTS = [
@@ -89,23 +113,17 @@
       "Tebak ayat setelah bacaan yang dibacakan Host."
     ];
 
-    let channel = null;
-    let clientId = "c_" + Math.random().toString(36).slice(2, 8);
-    let myRole = "host";
-    let roomCode = "JUZ-4821";
-    let state = null;
-
     const $ = (id) => document.getElementById(id);
+    const clientId = localStorage.getItem("juz30_cid") || ("c_" + Math.random().toString(36).slice(2, 9));
+    localStorage.setItem("juz30_cid", clientId);
 
-    function createInitialState(code) {
-      return {
-        roomCode: code,
-        turnIndex: 0,
-        dice: [1, 1],
-        phase: "ROLLING",
-        activeCard: null,
-        players: []
-      };
+    let roomCode = "JUZ-4821";
+    let myRole = "host";
+    let state = null;
+    let unsubRoom = null;
+
+    function roomRef() {
+      return ref(db, "rooms/" + roomCode);
     }
 
     function render() {
@@ -113,16 +131,20 @@
       $("gamePanel").style.display = "block";
       $("roleBadge").textContent = `${roomCode} • ${myRole.toUpperCase()}`;
 
-      const activePlayer = state.players[state.turnIndex];
+      const players = Object.values(state.players || {});
+      const turnIndex = state.turnIndex || 0;
+      const activePlayer = players[turnIndex];
+      const dice = state.dice || [1, 1];
+
       $("turnName").textContent = activePlayer ? `${activePlayer.name} (Petak ${activePlayer.pos + 1})` : "-";
-      $("diceOut").textContent = `${state.dice[0]} + ${state.dice[1]}`;
+      $("diceOut").textContent = `${dice[0]} + ${dice[1]}`;
 
       const isMyTurn = activePlayer && activePlayer.id === clientId;
       $("rollBtn").disabled = !(state.phase === "ROLLING" && (myRole === "host" || isMyTurn));
       $("hostControls").style.display = myRole === "host" ? "inline-flex" : "none";
 
       $("board").innerHTML = SURAHS.map((name, i) => {
-        const here = state.players.filter(p => p.pos === i).map(p => p.name).join(", ");
+        const here = players.filter(p => p.pos === i).map(p => p.name).join(", ");
         const isTurnTile = activePlayer && activePlayer.pos === i;
         return `<div class="tile ${isTurnTile ? "active" : ""}">
           <strong>${i + 1}. ${name}</strong>
@@ -130,11 +152,11 @@
         </div>`;
       }).join("");
 
-      $("playersList").innerHTML = state.players.map((p, idx) => `
+      $("playersList").innerHTML = players.map((p, idx) => `
         <div class="p-card">
-          <strong>${p.name}</strong> ${idx === state.turnIndex ? "🎯" : ""}
-          <div>⭐ Bintang: <strong>${p.stars}</strong></div>
-          <small>Posisi: ${p.pos + 1}</small>
+          <strong>${p.name}</strong> ${idx === turnIndex ? "🎯" : ""}
+          <div>⭐ Bintang: <strong>${p.stars || 0}</strong></div>
+          <small>Posisi: ${(p.pos || 0) + 1}</small>
         </div>
       `).join("");
 
@@ -143,79 +165,102 @@
         : "Lempar dadu untuk membuka tantangan surat.";
     }
 
-    function broadcast(type, payload = {}) {
-      if (channel) channel.postMessage({ type, sender: clientId, roomCode, payload, state });
-    }
-
-    function rollDice() {
+    async function executeHostRoll() {
       if (!state || state.phase !== "ROLLING") return;
-      if (myRole !== "host") {
-        broadcast("REQUEST_ROLL", { playerId: clientId });
-        return;
-      }
+      const players = Object.values(state.players || {});
+      if (!players.length) return;
+
+      const idx = state.turnIndex || 0;
+      const active = players[idx];
+      if (!active) return;
+
       const d1 = Math.ceil(Math.random() * 6);
       const d2 = Math.ceil(Math.random() * 6);
-      state.dice = [d1, d2];
-      const p = state.players[state.turnIndex];
-      if (p) {
-        p.pos = (p.pos + d1 + d2) % SURAHS.length;
-        state.activeCard = {
-          surah: SURAHS[p.pos],
-          prompt: PROMPTS[Math.floor(Math.random() * PROMPTS.length)]
-        };
-        state.phase = "JUDGING";
-      }
-      render();
-      broadcast("STATE_SYNC");
+      const nextPos = ((active.pos || 0) + d1 + d2) % SURAHS.length;
+      const card = {
+        surah: SURAHS[nextPos],
+        prompt: PROMPTS[Math.floor(Math.random() * PROMPTS.length)]
+      };
+
+      await update(roomRef(), {
+        dice: [d1, d2],
+        phase: "JUDGING",
+        activeCard: card,
+        rollRequest: null,
+        [`players/${active.id}/pos`]: nextPos
+      });
     }
 
-    function judge(passed) {
+    async function rollDice() {
+      if (!state || state.phase !== "ROLLING") return;
+      if (myRole === "host") {
+        await executeHostRoll();
+      } else {
+        await update(roomRef(), { rollRequest: { playerId: clientId, ts: Date.now() } });
+      }
+    }
+
+    async function judge(passed) {
       if (myRole !== "host" || !state) return;
-      const p = state.players[state.turnIndex];
-      if (p && passed) p.stars += 2;
-      state.phase = "ROLLING";
-      state.activeCard = null;
-      if (state.players.length > 0) {
-        state.turnIndex = (state.turnIndex + 1) % state.players.length;
+      const players = Object.values(state.players || {});
+      if (!players.length) return;
+
+      const idx = state.turnIndex || 0;
+      const active = players[idx];
+      const updates = {
+        phase: "ROLLING",
+        activeCard: null,
+        turnIndex: (idx + 1) % players.length
+      };
+      if (active && passed) {
+        updates[`players/${active.id}/stars`] = (active.stars || 0) + 2;
       }
-      render();
-      broadcast("STATE_SYNC");
+      await update(roomRef(), updates);
     }
 
-    $("joinBtn").onclick = () => {
+    $("joinBtn").onclick = async () => {
       roomCode = ($("roomInput").value || "JUZ-4821").trim().toUpperCase();
       myRole = $("roleSelect").value;
       const name = ($("nameInput").value || "Pemain").trim();
 
-      if (channel) channel.close();
-      channel = new BroadcastChannel("juz30_room_" + roomCode);
-
-      state = createInitialState(roomCode);
-      state.players.push({ id: clientId, name, pos: 0, stars: 0 });
-
-      channel.onmessage = (ev) => {
-        const msg = ev.data;
-        if (!msg || msg.roomCode !== roomCode || msg.sender === clientId) return;
-
-        if (msg.type === "JOIN_REQUEST" && myRole === "host") {
-          const exists = state.players.some(p => p.id === msg.payload.id);
-          if (!exists) state.players.push(msg.payload);
-          broadcast("STATE_SYNC");
-          render();
-        } else if (msg.type === "REQUEST_ROLL" && myRole === "host") {
-          const active = state.players[state.turnIndex];
-          if (active && active.id === msg.payload.playerId) rollDice();
-        } else if (msg.type === "STATE_SYNC" && msg.state) {
-          state = msg.state;
-          render();
-        }
-      };
-
-      if (myRole === "player") {
-        broadcast("JOIN_REQUEST", { id: clientId, name, pos: 0, stars: 0 });
+      const snap = await get(roomRef());
+      if (!snap.exists() && myRole === "host") {
+        await set(roomRef(), {
+          hostId: clientId,
+          turnIndex: 0,
+          dice: [1, 1],
+          phase: "ROLLING",
+          activeCard: null,
+          players: {
+            [clientId]: { id: clientId, name, pos: 0, stars: 0 }
+          }
+        });
+      } else {
+        await set(ref(db, `rooms/${roomCode}/players/${clientId}`), {
+          id: clientId, name, pos: 0, stars: 0
+        });
       }
-      render();
-      broadcast("STATE_SYNC");
+
+      if (unsubRoom) unsubRoom();
+      unsubRoom = onValue(roomRef(), async (snapshot) => {
+        state = snapshot.val();
+        if (!state) return;
+        render();
+
+        const players = Object.values(state.players || {});
+        const active = players[state.turnIndex || 0];
+        if (
+          myRole === "host" &&
+          state.phase === "ROLLING" &&
+          state.rollRequest &&
+          active &&
+          state.rollRequest.playerId === active.id
+        ) {
+          await executeHostRoll();
+        }
+      });
+
+      $("connStatus").textContent = `Terhubung ke Firebase • Room ${roomCode}`;
     };
 
     $("rollBtn").onclick = rollDice;
